@@ -1,15 +1,15 @@
-# Scientific limitations (Gparatype 0.2.1)
+# Scientific limitations (Gparatype 0.2.2)
 
 Honest constraints for the research freeze. Read with
 [REPRODUCIBILITY.md](REPRODUCIBILITY.md).
 
-## Gparatype 0.2.1
+## Gparatype 0.2.2
 
 Gparatype is a research prototype for architecture-aware genomic interpretation of *Glaesserella parasuis* capsule-associated loci. The following limitations should be considered when interpreting results.
 
 ## 1. Research and Validation Status
 
-Gparatype 0.2.1 has **not undergone independent external or clinical validation**. The current release is intended for research and methodological development.
+Gparatype 0.2.2 has **not undergone independent external or clinical validation**. The current release is intended for research and methodological development.
 
 Results should not be considered validated diagnostic results.
 
@@ -45,7 +45,7 @@ Consequently, an ambiguous result does not necessarily indicate a software failu
 
 ## 6. Not for Clinical or Regulatory Use
 
-Gparatype 0.2.1 is provided for **research and methodological development only**.
+Gparatype 0.2.2 is provided for **research and methodological development only**.
 
 It has not been validated for clinical diagnosis, veterinary diagnostic decision-making, regulatory testing, treatment decisions, or outbreak confirmation.
 

@@ -93,6 +93,12 @@ class ArchitectureEvidenceProfile:
     architecture: ArchitectureProfile | None = None
     diagnostic: DiagnosticEvidence | None = None
 
+    reference_evidence_class: str = "LEGACY_REFERENCE"
+    order_evidence_basis: str = "LEGACY_ASSUMPTION"
+    adjacency_evidence_basis: str = "LEGACY_ASSUMPTION"
+    orientation_evidence_basis: str = "LEGACY_ASSUMPTION"
+
+
 
 @dataclass
 class InterpretationResult:

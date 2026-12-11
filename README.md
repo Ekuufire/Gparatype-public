@@ -3,9 +3,9 @@
 
 **Architecture-aware genomic interpretation of capsule-associated diversity in** ***Glaesserella parasuis***
 
-**Version:** 0.2.1 · **Default engine:** 0.2.1 (hybrid) · **Database:** GparatypeDB-2026.1-freeze
+**Version:** 0.2.2 · **Default engine:** 0.2.1 (hybrid) · **Database:** GparatypeDB-2026.2
 
-**Research-use notice:** Gparatype v0.2.1 is a research-use prototype that has not undergone independent external validation. Results should not be used as a standalone veterinary diagnostic or clinical decision-making tool.
+**Research-use notice:** Gparatype v0.2.2 is a research-use prototype that has not undergone independent external validation. Results should not be used as a standalone veterinary diagnostic or clinical decision-making tool.
 
 ## Overview
 
@@ -42,7 +42,7 @@ gparatype --help
 blastn -version
 ```
 
-The Python package includes the `GparatypeDB-2026.1-freeze` research database; BLAST+ is an external requirement.
+The Python package includes the `GparatypeDB-2026.2` research database; BLAST+ is an external requirement.
 
 ## Quick start
 
@@ -103,12 +103,16 @@ These states distinguish supported genomic interpretations from unresolved or te
 
 ## Reference database
 
-The default database is **GparatypeDB-2026.1-freeze**. It contains curated capsule-locus reference material used by the v0.2.1 research engine. The installed database is located under `gparatype/data/GparatypeDB-2026.1-freeze/`; a repository copy is maintained under `data/gparatype_db/GparatypeDB-2026.1-freeze/`.
+The default database is **GparatypeDB-2026.2**. It contains curated capsule-locus reference material used by the v0.2.1 research engine. The installed database is located under `gparatype/data/GparatypeDB-2026.2/`; a repository copy is maintained under `data/gparatype_db/GparatypeDB-2026.2/`.
+
+GparatypeDB-2026.2 incorporates revised reference architecture curation, including qualified physical coordinates, nested and overlapping CDS handling, orientation and adjacency evidence, and explicit reference provenance limitations. The default hybrid engine remains `0.2.1`.
+
+The previous database remains available through the historical `v0.2.1` release tag.
 
 Database `checksums.sha256` checksum marker:
 
 ```text
-b01061ccc091d3cfe1b42381aea0a1cf9f891e7bffce76f7ebcfe312fa34285a
+b145053a0e2d6a002d9a3d591600ecd1044b3444a609381684b4c834d76e3a6d
 ```
 
 See [database documentation](docs/DATABASE.md) for composition, provenance and reference selection.
@@ -126,9 +130,9 @@ Future evaluation should include independent datasets, geographically and epidem
 Record these components when reporting analyses:
 
 ```text
-Software version: 0.2.1
+Software version: 0.2.2
 Engine:           0.2.1
-Database:         GparatypeDB-2026.1-freeze
+Database:         GparatypeDB-2026.2
 ```
 
 Large validation genome FASTA files are not distributed with this release. The repository contains software, the research database, documentation, examples and tests for reproducing the computational workflow when input data are independently available. For legacy-engine instructions and additional details, see [reproducibility documentation](docs/REPRODUCIBILITY.md).
@@ -170,4 +174,4 @@ Gparatype is distributed under the MIT License.
 - [Reference database](docs/DATABASE.md)
 - [Examples](examples/README.md)
 
-**Status:** Gparatype v0.2.1 is a research-use release under active evaluation. Independent validation is required to establish performance beyond the current development setting.
+**Status:** Gparatype v0.2.2 is a research-use release under active evaluation. Independent validation is required to establish performance beyond the current development setting.

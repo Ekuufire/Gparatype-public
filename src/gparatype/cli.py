@@ -24,7 +24,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="gparatype",
         description=(
-            "Gparatype v0.2.1 research prototype — architecture-aware capsule "
+            "Gparatype v0.2.2 research prototype — architecture-aware capsule "
             "interpretation from whole-genome assembly FASTA (not FASTQ). "
             "Not for clinical use. Legacy engines 0.2 / 0.1.1 remain for "
             "reproducibility only."

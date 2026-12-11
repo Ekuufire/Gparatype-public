@@ -1,0 +1,11 @@
+{
+  "published_predicted_CDS_count": 268,
+  "authenticated_deposited_CDS_count": 253,
+  "count_difference": 15,
+  "count_difference_status": "UNRESOLVED",
+  "physical_candidate_CDSs": 137,
+  "physical_coordinates_unavailable": 116,
+  "published_map_disagreements": 2,
+  "historical_culture_identity": "NOT_INDEPENDENTLY_ESTABLISHED",
+  "release_status": "CANDIDATE_PENDING_RUNTIME_VALIDATION"
+}

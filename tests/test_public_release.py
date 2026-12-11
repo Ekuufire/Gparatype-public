@@ -20,20 +20,20 @@ from gparatype.v02.hybrid_interpretation import interpret_profiles_hybrid
 from gparatype.v02.interpretation import interpret_profiles
 from gparatype.v02.models import ArchitectureEvidenceProfile, ArchitectureProfile, DiagnosticEvidence
 
-EXPECTED_CHECKSUMS_SHA256 = "b01061ccc091d3cfe1b42381aea0a1cf9f891e7bffce76f7ebcfe312fa34285a"
+EXPECTED_CHECKSUMS_SHA256 = "b145053a0e2d6a002d9a3d591600ecd1044b3444a609381684b4c834d76e3a6d"
 PUBLIC_ROOT = Path(__file__).resolve().parents[1]
-ROOT_DB = PUBLIC_ROOT / "data" / "gparatype_db" / "GparatypeDB-2026.1-freeze"
+ROOT_DB = PUBLIC_ROOT / "data" / "gparatype_db" / "GparatypeDB-2026.2"
 PKG_DB = _package_bundled_database_path()
 
 
-def test_version_is_021():
-    assert gparatype.__version__ == "0.2.1"
+def test_version_is_022():
+    assert gparatype.__version__ == "0.2.2"
 
 
 def test_project_root_finds_public_tree():
     root = project_root()
     assert (root / "data" / "gparatype_db").is_dir()
-    assert "Gparatype-public" in str(root) or root == PUBLIC_ROOT
+    assert root.resolve() == PUBLIC_ROOT
 
 
 def test_package_bundled_database_present_in_source_tree():
@@ -43,7 +43,7 @@ def test_package_bundled_database_present_in_source_tree():
 
 def test_default_database_is_freeze():
     db_path = default_database_path()
-    assert db_path.name == "GparatypeDB-2026.1-freeze"
+    assert db_path.name == "GparatypeDB-2026.2"
     assert db_path.is_dir()
     assert "-dev" not in db_path.name
     assert (db_path / "checksums.sha256").is_file()
@@ -65,17 +65,22 @@ def test_both_checksums_sha256_files_match():
 
 def test_gparatype_source_tree_not_private_repo():
     pkg_path = Path(gparatype.__file__).resolve()
-    path_str = str(pkg_path)
-    if "site-packages" in path_str:
-        assert "gparatype" in path_str
-        db_path = default_database_path()
-        norm = str(db_path).replace("\\", "/")
-        assert "gparatype/data/GparatypeDB-2026.1-freeze" in norm
+    db_path = default_database_path().resolve()
+
+    if "site-packages" in pkg_path.parts:
+        assert pkg_path.parent.name == "gparatype"
     else:
-        assert "Gparatype-public" in path_str
-        private_root = str(PUBLIC_ROOT).replace("Gparatype-public", "Gparatype")
-        assert not path_str.startswith(private_root + "/")
-        assert not path_str.startswith(private_root + "\\")
+        expected = (
+            PUBLIC_ROOT / "src" / "gparatype" / "__init__.py"
+        ).resolve()
+        assert pkg_path == expected
+
+    expected_db = (
+        pkg_path.parent / "data" / "GparatypeDB-2026.2"
+    ).resolve()
+
+    assert db_path == expected_db
+    assert (db_path / "checksums.sha256").is_file()
 
 
 @pytest.mark.skipif(not ROOT_DB.is_dir(), reason="root freeze DB missing")
@@ -91,7 +96,7 @@ def test_validate_package_freeze_database_ok():
 @pytest.mark.skipif(not PKG_DB.is_dir(), reason="package freeze DB missing")
 def test_load_package_freeze_database():
     db = load_database(PKG_DB)
-    assert db.version == "GparatypeDB-2026.1-freeze"
+    assert db.version == "GparatypeDB-2026.2"
     assert len(db.serovars) == 15
     assert len(db.components) == 253
     assert db.checksum_manifest_sha256 == EXPECTED_CHECKSUMS_SHA256

@@ -4,11 +4,11 @@
 
 | Item | Value |
 |---|---|
-| Repository directory | `data/gparatype_db/GparatypeDB-2026.1-freeze/` |
-| Package directory (pip install) | `gparatype/data/GparatypeDB-2026.1-freeze/` inside site-packages |
-| Freeze label | `GparatypeDB-2026.1-freeze` (see `VERSION_FREEZE.txt`) |
+| Repository directory | `data/gparatype_db/GparatypeDB-2026.2/` |
+| Package directory (pip install) | `gparatype/data/GparatypeDB-2026.2/` inside site-packages |
+| Freeze label | `GparatypeDB-2026.2` (see `VERSION.txt`) |
 | Scientific content identity | Byte-identical copies at both locations |
-| `VERSION.txt` label | Still `GparatypeDB-2026.1-dev` (intentional; see `FREEZE_README.txt`) |
+| `VERSION.txt` label | `GparatypeDB-2026.2` |
 | Default in public code | `default_database_path()` → package copy if present, else repository copy |
 
 ## Contents
@@ -28,24 +28,29 @@
 | `db_manifest.tsv` | File inventory with SHA256 hashes |
 | `checksums.sha256` | Checksum manifest (see below) |
 | `FREEZE_README.txt` | Freeze policy notes |
-| `VERSION_FREEZE.txt` | Public freeze label |
+| `VERSION.txt` | Database version |
+| `parent_db_manifest.tsv` | Parent database provenance |
+| `reference_assembly_selection.tsv` | Reference assembly selection |
+| `reference_correction_history.tsv` | Reference correction history |
+| `reference_curation_manifest.tsv` | Reference curation evidence |
+| `reference_limitations.json` | Reference-specific limitations |
+| `reference_physical_architecture.tsv` | Physical architecture evidence |
 
 ## Checksum marker
 
-The SHA256 hash **of the `checksums.sha256` file itself** (recorded in `db_manifest.tsv`):
+The SHA256 hash **of the `checksums.sha256` file itself**:
 
 ```
-b01061ccc091d3cfe1b42381aea0a1cf9f891e7bffce76f7ebcfe312fa34285a
+b145053a0e2d6a002d9a3d591600ecd1044b3444a609381684b4c834d76e3a6d
 ```
 
 Verify:
 
 ```bash
-cd data/gparatype_db/GparatypeDB-2026.1-freeze
+cd data/gparatype_db/GparatypeDB-2026.2
 sha256sum checksums.sha256
 # After pip install, the same file is at:
 # python -c "from gparatype.v02.database import default_database_path; print(default_database_path()/ 'checksums.sha256')"
-grep b01061ccc091d3cfe1b42381aea0a1cf9f891e7bffce76f7ebcfe312fa34285a db_manifest.tsv
 sha256sum -c checksums.sha256   # optional: verify all listed files
 ```
 
@@ -61,13 +66,13 @@ Explicit override:
 
 ```bash
 gparatype --input assembly.fasta \
-  --database data/gparatype_db/GparatypeDB-2026.1-freeze \
+  --database data/gparatype_db/GparatypeDB-2026.2 \
   --output-dir results/run
 ```
 
 ## Not included
 
-- `GparatypeDB-2026.1-dev` working copy (scientifically identical content; not shipped)
+- Historical development databases (not shipped with this release)
 - Whole-genome validation cohorts
 - Phase analysis outputs or curated signature tables from private development
 
