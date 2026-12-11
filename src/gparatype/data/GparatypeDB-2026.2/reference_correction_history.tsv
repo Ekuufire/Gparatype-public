@@ -1,0 +1,15 @@
+file	serovar	accession	field	original_value	corrected_value	reason
+canonical_architectures_long.tsv	15	KC795548.1	downstream_neighbor	iscR15	wzs15	Serovar 15 assembly and Howell Figure 3 concordance
+canonical_architectures_long.tsv	15	KC795549.1	gene_order	15	16	Serovar 15 assembly and Howell Figure 3 concordance
+canonical_architectures_long.tsv	15	KC795549.1	upstream_neighbor	wzb15	wzs15	Serovar 15 assembly and Howell Figure 3 concordance
+canonical_architectures_long.tsv	15	KC795549.1	downstream_neighbor	wzs15		Serovar 15 assembly and Howell Figure 3 concordance
+canonical_architectures_long.tsv	15	KC795550.1	gene_order	16	15	Serovar 15 assembly and Howell Figure 3 concordance
+canonical_architectures_long.tsv	15	KC795550.1	upstream_neighbor	iscR15	wzb15	Serovar 15 assembly and Howell Figure 3 concordance
+canonical_architectures_long.tsv	15	KC795550.1	downstream_neighbor		iscR15	Serovar 15 assembly and Howell Figure 3 concordance
+howell_cds_components.tsv	15	KC795548.1	downstream_neighbor	iscR15	wzs15	Serovar 15 assembly and Howell Figure 3 concordance
+howell_cds_components.tsv	15	KC795549.1	gene_order	15	16	Serovar 15 assembly and Howell Figure 3 concordance
+howell_cds_components.tsv	15	KC795549.1	upstream_neighbor	wzb15	wzs15	Serovar 15 assembly and Howell Figure 3 concordance
+howell_cds_components.tsv	15	KC795549.1	downstream_neighbor	wzs15		Serovar 15 assembly and Howell Figure 3 concordance
+howell_cds_components.tsv	15	KC795550.1	gene_order	16	15	Serovar 15 assembly and Howell Figure 3 concordance
+howell_cds_components.tsv	15	KC795550.1	upstream_neighbor	iscR15	wzb15	Serovar 15 assembly and Howell Figure 3 concordance
+howell_cds_components.tsv	15	KC795550.1	downstream_neighbor		iscR15	Serovar 15 assembly and Howell Figure 3 concordance

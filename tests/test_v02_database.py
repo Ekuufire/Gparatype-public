@@ -11,19 +11,19 @@ from gparatype.v02.database import _package_bundled_database_path, default_datab
 
 ROOT = project_root()
 DB = _package_bundled_database_path()
-ROOT_DB = ROOT / "data" / "gparatype_db" / "GparatypeDB-2026.1-freeze"
+ROOT_DB = ROOT / "data" / "gparatype_db" / "GparatypeDB-2026.2"
 
 
-@pytest.mark.skipif(not DB.is_dir(), reason="GparatypeDB-2026.1-freeze not present")
+@pytest.mark.skipif(not DB.is_dir(), reason="GparatypeDB-2026.2 not present")
 def test_validate_database_ok():
     errs = validate_database(DB)
     assert errs == []
 
 
-@pytest.mark.skipif(not DB.is_dir(), reason="GparatypeDB-2026.1-freeze not present")
+@pytest.mark.skipif(not DB.is_dir(), reason="GparatypeDB-2026.2 not present")
 def test_load_database_15_serovars_253_components():
     db = load_database(DB)
-    assert db.version == "GparatypeDB-2026.1-freeze"
+    assert db.version == "GparatypeDB-2026.2"
     assert len(db.serovars) == 15
     assert len(db.components) == 253
     assert len(db.diagnostic_targets) == 15
@@ -35,6 +35,6 @@ def test_load_database_15_serovars_253_components():
 
 def test_default_path_points_to_freeze():
     path = default_database_path()
-    assert path.name == "GparatypeDB-2026.1-freeze"
+    assert path.name == "GparatypeDB-2026.2"
     assert path.is_dir()
     assert (path / "checksums.sha256").is_file()

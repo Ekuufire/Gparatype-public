@@ -100,9 +100,25 @@ def build_architecture_profiles(
         # Completeness: fraction of expected genes PRESENT or PARTIAL
         recovery = (recoverable / n_exp) if n_exp else 0.0
 
-        order_status, adj_status, ori_status = _assess_synteny(components, expected)
 
-        warnings: list[str] = []
+        physical = getattr(db, "physical_architecture", {})
+
+        if db.version == "GparatypeDB-2026.2":
+            (
+                order_status,
+                adj_status,
+                ori_status,
+                architecture_notes,
+            ) = _assess_evidence_aware_synteny(
+                components, expected, physical
+            )
+        else:
+            order_status, adj_status, ori_status = (
+                _assess_synteny(components, expected)
+            )
+            architecture_notes = []
+
+        warnings: list[str] = list(architecture_notes)
         if assembly_limited:
             warnings.append(
                 "Assembly limitation: recovered components near contig termini and/or "
@@ -229,4 +245,368 @@ def _assess_synteny(components: list[ComponentStatus], expected) -> tuple[str, s
         _collapse(order_labels, "ORDER_AGREE", "ORDER_DISAGREE", "ORDER_NOT_ASSESSABLE"),
         _collapse(adj_labels, "ADJACENCY_AGREE", "ADJACENCY_DISAGREE", "ADJACENCY_NOT_ASSESSABLE"),
         _collapse(ori_labels, "ORIENTATION_AGREE", "ORIENTATION_DISAGREE", "ORIENTATION_NOT_ASSESSABLE"),
+    )
+
+
+
+def _assess_evidence_aware_synteny(
+    components, expected, physical
+):
+    """Evidence-aware assessment for database 2026.2.
+
+    Legacy assessment remains unchanged for older databases.
+    Qualified reference evidence is reported separately.
+    """
+
+    from collections import defaultdict
+    from decimal import Decimal
+
+    notes = []
+
+    observed = {
+        c.accession: c
+        for c in components
+        if c.status in ("PRESENT", "PARTIAL")
+        and c.contig
+        and c.subject_start is not None
+        and c.subject_end is not None
+    }
+
+    reference = {
+        c.accession: physical[c.accession]
+        for c in expected
+        if c.accession in physical
+    }
+
+    if len(reference) != len(expected):
+        raise ValueError(
+            "Incomplete physical evidence inventory"
+        )
+
+    classes = {
+        r["final_evidence_class"]
+        for r in reference.values()
+    }
+
+    notes.append(
+        "Reference evidence: "
+        + ", ".join(sorted(classes))
+    )
+
+    mapped = {
+        acc: row
+        for acc, row in reference.items()
+        if row["genomic_start"].strip()
+    }
+
+    # Preserve published-order proxy where physical
+    # reference coordinates are unavailable.
+    # Do not report assumed orientation as verified.
+
+    if not mapped:
+
+        order, adjacency, _ = _assess_synteny(
+            components, expected
+        )
+
+        notes.append(
+            "Physical reference architecture unavailable; "
+            "order and adjacency are published-order proxies."
+        )
+
+        return (
+            order,
+            adjacency,
+            "ORIENTATION_NOT_ASSESSABLE",
+            notes
+        )
+
+    # Nested components remain part of sequence
+    # recovery but are excluded from backbone order.
+
+    nested = {
+        acc: row
+        for acc, row in mapped.items()
+        if row["nested_CDS"].lower() == "true"
+    }
+
+    backbone = [
+        c for c in expected
+        if c.accession in mapped
+        and c.accession not in nested
+    ]
+
+    def rank(component):
+        return int(Decimal(
+            mapped[component.accession]["backbone_rank"]
+        ))
+
+    backbone.sort(key=rank)
+
+    expected_pairs = [
+        (a.accession, b.accession)
+        for a, b in zip(backbone, backbone[1:])
+    ]
+
+    rank_by_acc = {
+        c.accession: rank(c)
+        for c in backbone
+    }
+
+    def midpoint(c):
+        return (
+            c.subject_start + c.subject_end
+        ) / 2
+
+    def interval(c):
+        return (
+            min(c.subject_start, c.subject_end),
+            max(c.subject_start, c.subject_end)
+        )
+
+    by_contig = defaultdict(list)
+
+    for acc, c in observed.items():
+        if acc in rank_by_acc:
+            by_contig[c.contig].append(c)
+
+    order_labels = []
+    adjacency_labels = []
+    orientation_labels = []
+
+    # Physical evidence for serovars 5 and 9
+    # remains conditional or qualified.
+
+    qualified = bool(classes & {
+        "CONDITIONAL_PHYSICAL_SUPPORT",
+        "QUALIFIED_PHYSICAL_SUPPORT"
+    })
+
+    if qualified:
+        notes.append(
+            "Qualified reference architecture: "
+            "physical orientation is not used as "
+            "unqualified concordance evidence."
+        )
+
+    for contig, rows in by_contig.items():
+
+        if len(rows) < 2:
+            continue
+
+        rows = sorted(rows, key=midpoint)
+
+        positions = [midpoint(c) for c in rows]
+
+        ranks = [
+            rank_by_acc[c.accession]
+            for c in rows
+        ]
+
+        increasing = all(
+            a < b for a, b in zip(ranks, ranks[1:])
+        )
+
+        decreasing = all(
+            a > b for a, b in zip(ranks, ranks[1:])
+        )
+
+        # Identical midpoint placements cannot
+        # establish a unique physical order.
+
+        tied = len(set(positions)) != len(positions)
+
+        if tied:
+            order_labels.append(
+                "ORDER_NOT_ASSESSABLE"
+            )
+        elif increasing or decreasing:
+            order_labels.append("ORDER_AGREE")
+        else:
+            order_labels.append("ORDER_DISAGREE")
+
+        direction = (
+            1 if increasing and not tied
+            else -1 if decreasing and not tied
+            else 0
+        )
+
+        # Backbone adjacency: retain the original
+        # 70% agreement threshold for comparability.
+
+        observed_index = {
+            c.accession: i
+            for i, c in enumerate(rows)
+        }
+
+        total = 0
+        agree = 0
+
+        for a, b in expected_pairs:
+
+            if a not in observed_index:
+                continue
+
+            if b not in observed_index:
+                continue
+
+            total += 1
+
+            if abs(
+                observed_index[a] - observed_index[b]
+            ) == 1:
+                agree += 1
+
+        if total and not tied:
+
+            adjacency_labels.append(
+                "ADJACENCY_AGREE"
+                if agree / total >= 0.7
+                else "ADJACENCY_DISAGREE"
+            )
+
+        # Orientation uses normalized reference
+        # strand and inferred locus direction.
+        # Partial hits do not establish orientation.
+
+        comparisons = []
+
+        if direction and not qualified:
+
+            for c in rows:
+
+                if c.status != "PRESENT":
+                    continue
+
+                ref = mapped[c.accession][
+                    "proposed_physical_orientation"
+                ]
+
+                if ref not in ("+", "-"):
+                    continue
+
+                if c.strand not in ("plus", "minus"):
+                    continue
+
+                expected_sign = (
+                    1 if ref == "+" else -1
+                ) * direction
+
+                observed_sign = (
+                    1 if c.strand == "plus" else -1
+                )
+
+                comparisons.append(
+                    expected_sign == observed_sign
+                )
+
+        # Require at least two usable strand
+        # observations for orientation assessment.
+
+        if len(comparisons) >= 2:
+
+            orientation_labels.append(
+                "ORIENTATION_AGREE"
+                if all(comparisons)
+                else "ORIENTATION_DISAGREE"
+            )
+
+
+    # Evaluate nested relationships independently of
+    # the number of observed backbone components.
+
+    for child_acc, row in nested.items():
+
+        child = observed.get(child_acc)
+
+        parent = observed.get(
+            row["parent_accession"]
+        )
+
+        if (
+            child is None
+            or parent is None
+            or child.contig != parent.contig
+            or child.status != "PRESENT"
+            or parent.status != "PRESENT"
+        ):
+
+            notes.append(
+                f"Nested CDS {child_acc}: "
+                "relationship not assessable."
+            )
+            continue
+
+        child_lo, child_hi = interval(child)
+        parent_lo, parent_hi = interval(parent)
+
+        contained = (
+            parent_lo <= child_lo
+            and parent_hi >= child_hi
+        )
+
+        notes.append(
+            f"Nested CDS {child_acc}: "
+            f"parent={parent.accession}; "
+            f"containment={contained}; "
+            "published-map disagreement retained."
+        )
+
+        child_ref = row[
+            "proposed_physical_orientation"
+        ]
+
+        parent_ref = mapped[
+            parent.accession
+        ]["proposed_physical_orientation"]
+
+        if (
+            contained
+            and not qualified
+            and child.strand in ("plus", "minus")
+            and parent.strand in ("plus", "minus")
+            and child_ref in ("+", "-")
+            and parent_ref in ("+", "-")
+        ):
+
+            expected_same = child_ref == parent_ref
+
+            observed_same = (
+                child.strand == parent.strand
+            )
+
+            notes.append(
+                f"Nested CDS {child_acc}: "
+                "relative strand concordance="
+                f"{expected_same == observed_same}"
+            )
+
+        else:
+
+            notes.append(
+                f"Nested CDS {child_acc}: "
+                "relative strand not assessable."
+            )
+
+    def collapse(labels, prefix):
+
+        if prefix + "_DISAGREE" in labels:
+            return prefix + "_DISAGREE"
+
+        if prefix + "_AGREE" in labels:
+            return prefix + "_AGREE"
+
+        return prefix + "_NOT_ASSESSABLE"
+
+    notes.append(
+        "Reference distances retained as descriptive "
+        "evidence; no distance-based classification "
+        "threshold applied."
+    )
+
+    return (
+        collapse(order_labels, "ORDER"),
+        collapse(adjacency_labels, "ADJACENCY"),
+        collapse(orientation_labels, "ORIENTATION"),
+        notes
     )

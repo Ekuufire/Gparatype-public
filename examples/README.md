@@ -1,5 +1,8 @@
 # Gparatype Worked Examples
 
+> **Historical examples:** The worked results below were generated using Gparatype v0.2.1 and GparatypeDB-2026.1-freeze. They are retained unchanged for historical reproducibility. The current software release is v0.2.2, which bundles GparatypeDB-2026.2 and retains the default hybrid engine selector 0.2.1.
+
+
 This directory provides worked examples demonstrating how to run and interpret **Gparatype v0.2.1**.
 
 The examples were selected to illustrate three different outcomes of the architecture-aware interpretation framework:

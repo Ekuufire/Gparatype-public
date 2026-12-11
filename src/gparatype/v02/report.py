@@ -56,6 +56,15 @@ def _write_txt(path: Path, run: V02RunResult) -> None:
             f"complete={p.completeness_evidence} assembly={p.assembly_limitations} "
             f"mode={p.evidence_mode}"
         )
+        if run.database_version == "GparatypeDB-2026.2":
+            lines.append(
+                f"    reference_evidence={p.reference_evidence_class} "
+                f"order_basis={p.order_evidence_basis} "
+                f"adjacency_basis={p.adjacency_evidence_basis} "
+                f"orientation_basis={p.orientation_evidence_basis}"
+            )
+            for warning in p.warnings:
+                lines.append(f"    qualification: {warning}")
         if p.architecture:
             lines.append(
                 f"    present={p.architecture.n_present} partial={p.architecture.n_partial} "
@@ -140,6 +149,19 @@ def _write_architecture_tsv(path: Path, run: V02RunResult) -> None:
         "n_not_detected",
         "n_not_observable",
     ]
+    qualified_reporting = (
+        run.database_version == "GparatypeDB-2026.2"
+    )
+
+    if qualified_reporting:
+        header.extend([
+            "reference_evidence_class",
+            "order_evidence_basis",
+            "adjacency_evidence_basis",
+            "orientation_evidence_basis",
+            "profile_warnings",
+        ])
+
     lines = ["\t".join(header)]
     for p in run.profiles:
         arch = p.architecture
@@ -165,7 +187,13 @@ def _write_architecture_tsv(path: Path, run: V02RunResult) -> None:
                     str(arch.n_partial if arch else 0),
                     str(arch.n_not_detected if arch else 0),
                     str(arch.n_not_observable if arch else 0),
-                ]
+                ] + ([
+                    p.reference_evidence_class,
+                    p.order_evidence_basis,
+                    p.adjacency_evidence_basis,
+                    p.orientation_evidence_basis,
+                    " | ".join(p.warnings).replace("\t", " ").replace("\n", " "),
+                ] if qualified_reporting else [])
             )
         )
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -257,6 +285,13 @@ def _write_json(path: Path, run: V02RunResult) -> None:
                 "assembly_limitations": p.assembly_limitations,
                 "evidence_mode": p.evidence_mode,
                 "readiness": p.readiness,
+                **({
+                    "reference_evidence_class": p.reference_evidence_class,
+                    "order_evidence_basis": p.order_evidence_basis,
+                    "adjacency_evidence_basis": p.adjacency_evidence_basis,
+                    "orientation_evidence_basis": p.orientation_evidence_basis,
+                    "profile_warnings": p.warnings,
+                } if run.database_version == "GparatypeDB-2026.2" else {}),
             }
             for p in run.profiles
         ],

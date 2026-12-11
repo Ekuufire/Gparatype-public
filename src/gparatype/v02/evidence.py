@@ -91,6 +91,77 @@ def _completeness_label(arch: ArchitectureProfile) -> str:
     return "NOT_ASSESSABLE"
 
 
+
+def _reference_evidence_qualification(db, serovar):
+    """Describe reference support independently of concordance."""
+
+    if db.version != "GparatypeDB-2026.2":
+        return {
+            "reference_evidence_class": "LEGACY_REFERENCE",
+            "order_evidence_basis": "LEGACY_ASSUMPTION",
+            "adjacency_evidence_basis": "LEGACY_ASSUMPTION",
+            "orientation_evidence_basis": "LEGACY_ASSUMPTION",
+        }
+
+    rows = [
+        db.physical_architecture[c.accession]
+        for c in db.architecture_for(serovar)
+    ]
+
+    classes = {
+        r["final_evidence_class"]
+        for r in rows
+    }
+
+    if len(classes) != 1:
+        raise ValueError(
+            f"Inconsistent reference evidence class: {serovar}"
+        )
+
+    reference_class = next(iter(classes))
+
+    mapped = [
+        r for r in rows
+        if r["genomic_start"].strip()
+    ]
+
+    if not mapped:
+
+        order_basis = "PUBLISHED_ORDER_PROXY"
+        adjacency_basis = "PUBLISHED_ORDER_PROXY"
+        orientation_basis = "PHYSICAL_REFERENCE_UNAVAILABLE"
+
+    elif reference_class in {
+        "CONDITIONAL_PHYSICAL_SUPPORT",
+        "QUALIFIED_PHYSICAL_SUPPORT"
+    }:
+
+        order_basis = "QUALIFIED_PHYSICAL_BACKBONE"
+        adjacency_basis = "QUALIFIED_PHYSICAL_BACKBONE"
+        orientation_basis = "QUALIFIED_REFERENCE_NOT_ASSESSED"
+
+    elif reference_class == (
+        "STRONG_PHYSICAL_SUPPORT_WITH_QUALIFICATION"
+    ):
+
+        order_basis = "PHYSICAL_BACKBONE_WITH_QUALIFICATION"
+        adjacency_basis = "PHYSICAL_BACKBONE_WITH_QUALIFICATION"
+        orientation_basis = "PHYSICAL_STRAND_WITH_QUALIFICATION"
+
+    else:
+
+        order_basis = "PHYSICAL_BACKBONE"
+        adjacency_basis = "PHYSICAL_BACKBONE"
+        orientation_basis = "PHYSICAL_BACKBONE_STRAND"
+
+    return {
+        "reference_evidence_class": reference_class,
+        "order_evidence_basis": order_basis,
+        "adjacency_evidence_basis": adjacency_basis,
+        "orientation_evidence_basis": orientation_basis,
+    }
+
+
 def assemble_evidence_profiles(
     db: GparatypeDatabase,
     architectures: list[ArchitectureProfile],
@@ -150,6 +221,7 @@ def assemble_evidence_profiles(
                 warnings=warnings,
                 architecture=arch,
                 diagnostic=diag,
+                **_reference_evidence_qualification(db, s),
             )
         )
     return profiles

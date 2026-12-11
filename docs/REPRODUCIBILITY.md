@@ -1,20 +1,20 @@
-# Reproducibility (Gparatype 0.2.1-research)
+# Reproducibility (Gparatype 0.2.2)
 
 Checkpoint for the architecture-aware hybrid research prototype public distribution.
-Scientific calling rules and GparatypeDB biological content are **frozen**; do not retune
+Scientific calling rules and the revised GparatypeDB-2026.2 release content are **frozen**; do not retune
 to “improve” metrics on the discovery cohort.
 
 ## Pin these identifiers
 
 | Item | Value |
 |---|---|
-| Research label | `0.2.1-research` |
-| Software `__version__` | `0.2.1` |
+| Research label | `0.2.2` |
+| Software `__version__` | `0.2.2` |
 | Default CLI engine | `0.2.1` (hybrid) |
-| Database directory | `data/gparatype_db/GparatypeDB-2026.1-freeze` |
-| DB checksum marker (`checksums.sha256` file hash) | `b01061ccc091d3cfe1b42381aea0a1cf9f891e7bffce76f7ebcfe312fa34285a` |
+| Database directory | `data/gparatype_db/GparatypeDB-2026.2` |
+| DB checksum marker (`checksums.sha256` file hash) | `b145053a0e2d6a002d9a3d591600ecd1044b3444a609381684b4c834d76e3a6d` |
 
-Private development commit hashes (for manuscript cross-reference only; not shipped):
+Historical v0.2.1 private development commit hashes (for manuscript cross-reference only; not shipped):
 
 | Item | Value |
 |---|---|
@@ -40,12 +40,12 @@ pytest
 
 ## Database
 
-Public default: `default_database_path()` resolves to `GparatypeDB-2026.1-freeze`.
+Public default: `default_database_path()` resolves to `GparatypeDB-2026.2`.
 
 ```bash
-cd data/gparatype_db/GparatypeDB-2026.1-freeze
+cd data/gparatype_db/GparatypeDB-2026.2
 sha256sum checksums.sha256
-grep b01061ccc091d3cfe1b42381aea0a1cf9f891e7bffce76f7ebcfe312fa34285a db_manifest.tsv
+sha256sum -c checksums.sha256
 ```
 
 ## Example run
@@ -84,3 +84,21 @@ pytest
 
 Public tests cover database loading, version pins, interpretation logic, and
 install path independence — without requiring private validation genomes.
+
+
+## Database revision and historical reproduction
+
+Gparatype v0.2.2 bundles GparatypeDB-2026.2 while
+retaining the default hybrid engine selector 0.2.1.
+
+Internal paired verification retained classification
+outcomes across 322 benchmark genomes following
+reference architecture corrections. Representative
+release regression testing reproduced scientific
+outputs for four benchmark genomes.
+
+These checks do not constitute independent external
+or clinical validation.
+
+For exact reproduction of the original public release,
+use the historical v0.2.1 tag and its original database.

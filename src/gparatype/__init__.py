@@ -1,6 +1,6 @@
 """Gparatype — research prototype for G. parasuis capsule/serovar genomic interpretation."""
 
-__version__ = "0.2.1"
+__version__ = "0.2.2"
 
 # Baseline engine retained for --engine 0.1.1 (Phase 3C.1 / engine commit f784c655).
 BASELINE_ENGINE_VERSION = "0.1.1-dev"

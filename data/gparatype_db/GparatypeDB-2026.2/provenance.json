@@ -23,5 +23,17 @@
     "citation": "Howell et al. 2013 Journal of Bacteriology",
     "doi": "10.1128/JB.00471-13",
     "role": "canonical_capsule_CDS_and_architectures"
+  },
+  "reference_curation_revision": {
+    "database_version": "GparatypeDB-2026.2",
+    "parent_database_version": "GparatypeDB-2026.1-freeze",
+    "parent_checksum_manifest_sha256": "b01061ccc091d3cfe1b42381aea0a1cf9f891e7bffce76f7ebcfe312fa34285a",
+    "reference_CDSs": 253,
+    "sequence_replacements": 0,
+    "annotation_replacements": 0,
+    "gene_order_corrections": 2,
+    "physical_candidate_CDSs": 137,
+    "nested_CDS_relationships": 2,
+    "status": "CANDIDATE_PENDING_RUNTIME_VALIDATION"
   }
 }

@@ -75,6 +75,8 @@ class GparatypeDatabase:
     fasta_path: Path | None = None
     modes: dict[int, dict[str, str]] = field(default_factory=dict)
     result_states: list[dict[str, str]] = field(default_factory=list)
+    physical_architecture: dict[str, dict[str, str]] = field(default_factory=dict)
+    reference_assembly_selection: list[dict[str, str]] = field(default_factory=list)
 
     def architecture_for(self, serovar: int) -> list[ComponentRecord]:
         return sorted(
@@ -94,6 +96,46 @@ def _sha256_file(path: Path) -> str:
 def _read_tsv(path: Path) -> list[dict[str, str]]:
     with path.open("r", encoding="utf-8", newline="") as fh:
         return list(csv.DictReader(fh, delimiter="\t"))
+
+
+
+def _parse_physical_coordinate(value: str) -> int:
+    from decimal import Decimal, InvalidOperation
+
+    try:
+        number = Decimal(value)
+    except (InvalidOperation, ValueError, TypeError):
+        raise ValueError(
+            f"Invalid coordinate: {value!r}"
+        ) from None
+
+    if not number.is_finite():
+        raise ValueError("Non-finite coordinate")
+
+    if number != number.to_integral_value():
+        raise ValueError("Fractional coordinate")
+
+    if number < 1:
+        raise ValueError("Non-positive coordinate")
+
+    return int(number)
+
+
+def _resolve_database_version(root, version):
+    freeze_file = root / "VERSION_FREEZE.txt"
+
+    if freeze_file.is_file():
+
+        lines = freeze_file.read_text().splitlines()
+        freeze_version = lines[0].strip() if lines else ""
+
+        if (
+            version == "GparatypeDB-2026.1-dev"
+            and freeze_version == "GparatypeDB-2026.1-freeze"
+        ):
+            return freeze_version
+
+    return version
 
 
 def validate_database(path: Path | str) -> list[str]:
@@ -123,11 +165,13 @@ def validate_database(path: Path | str) -> list[str]:
         return errors
 
     version = (root / "VERSION.txt").read_text(encoding="utf-8").strip()
-    accepted_versions = {"GparatypeDB-2026.1-dev", "GparatypeDB-2026.1-freeze"}
-    if (root / "VERSION_FREEZE.txt").is_file():
-        freeze_label = (root / "VERSION_FREEZE.txt").read_text(encoding="utf-8").splitlines()[0].strip()
-        if freeze_label:
-            accepted_versions.add(freeze_label)
+    version = _resolve_database_version(root, version)
+
+    accepted_versions = {
+        "GparatypeDB-2026.1-dev",
+        "GparatypeDB-2026.1-freeze",
+        "GparatypeDB-2026.2",
+    }
     if version not in accepted_versions:
         errors.append(f"unexpected_db_version:{version}")
 
@@ -145,6 +189,10 @@ def validate_database(path: Path | str) -> list[str]:
     ids = [r["component_id"] for r in comps]
     if len(ids) != len(set(ids)):
         errors.append("duplicate_component_ids")
+
+    accessions = [r["accession"] for r in comps]
+    if len(accessions) != len(set(accessions)):
+        errors.append("duplicate_component_accessions")
 
     for r in comps:
         if not r.get("accession"):
@@ -217,6 +265,218 @@ def validate_database(path: Path | str) -> list[str]:
         if got != digest:
             errors.append(f"checksum_mismatch:{rel}")
 
+    if version == "GparatypeDB-2026.2":
+
+        evidence_files = [
+            "reference_physical_architecture.tsv",
+            "reference_assembly_selection.tsv",
+            "reference_curation_manifest.tsv",
+            "reference_correction_history.tsv",
+            "reference_limitations.json",
+        ]
+
+        checksum_names = {
+            line.split()[-1]
+            for line in chk.splitlines()
+            if line.strip()
+            and not line.startswith("#")
+            and len(line.split()) >= 2
+        }
+
+        for name in evidence_files:
+            if not (root / name).is_file():
+                errors.append(
+                    f"missing_physical_evidence_file:{name}"
+                )
+            elif name not in checksum_names:
+                errors.append(
+                    f"physical_evidence_checksum_missing:{name}"
+                )
+
+        physical_path = (
+            root / "reference_physical_architecture.tsv"
+        )
+
+        if physical_path.is_file():
+
+            rows = _read_tsv(physical_path)
+
+            required_fields = {
+                "accession",
+                "component_id",
+                "serovar",
+                "final_evidence_class",
+                "genomic_start",
+                "genomic_end",
+                "genomic_strand",
+                "proposed_physical_orientation",
+                "nested_CDS",
+                "parent_accession",
+                "proposed_gene_order",
+            }
+
+            if not rows or not required_fields.issubset(
+                rows[0]
+            ):
+                errors.append(
+                    "physical_evidence_schema_invalid"
+                )
+
+            else:
+                physical_ids = [
+                    r["accession"] for r in rows
+                ]
+
+                if len(rows) != 253:
+                    errors.append(
+                        "physical_evidence_count_invalid"
+                    )
+
+                if len(set(physical_ids)) != len(rows):
+                    errors.append(
+                        "duplicate_physical_accessions"
+                    )
+
+                if set(physical_ids) != set(accessions):
+                    errors.append(
+                        "physical_accession_inventory_mismatch"
+                    )
+
+                component_lookup = {
+                    r["accession"]: r for r in comps
+                }
+
+                physical_lookup = {
+                    r["accession"]: r for r in rows
+                }
+
+                mapped_count = 0
+                nested_count = 0
+                reverse_count = 0
+
+                for row in rows:
+
+                    acc = row["accession"]
+                    component = component_lookup.get(acc)
+
+                    if component is None:
+                        continue
+
+                    if row["component_id"] != component["component_id"]:
+                        errors.append(
+                            f"physical_component_id_mismatch:{acc}"
+                        )
+
+                    if row["serovar"] != component["serovar"]:
+                        errors.append(
+                            f"physical_serovar_mismatch:{acc}"
+                        )
+
+                    if row["proposed_gene_order"] != component["gene_order"]:
+                        errors.append(
+                            f"physical_gene_order_mismatch:{acc}"
+                        )
+
+                    orientation = row[
+                        "proposed_physical_orientation"
+                    ]
+
+                    if orientation == "-":
+                        reverse_count += 1
+
+                    if row["genomic_start"].strip():
+
+                        mapped_count += 1
+
+                        try:
+                            lo = _parse_physical_coordinate(row["genomic_start"])
+                            hi = _parse_physical_coordinate(row["genomic_end"])
+
+                            if lo < 1 or hi < lo:
+                                raise ValueError
+
+                        except (ValueError, TypeError):
+                            errors.append(
+                                f"invalid_physical_coordinates:{acc}"
+                            )
+
+                        if row["genomic_strand"] not in {
+                            "+", "-"
+                        }:
+                            errors.append(
+                                f"invalid_genomic_strand:{acc}"
+                            )
+
+                        if orientation not in {"+", "-"}:
+                            errors.append(
+                                f"invalid_relative_orientation:{acc}"
+                            )
+
+                    else:
+
+                        if orientation != "UNVERIFIED":
+                            errors.append(
+                                f"unsupported_physical_orientation:{acc}"
+                            )
+
+                    if row["nested_CDS"].lower() == "true":
+
+                        nested_count += 1
+
+                        parent = physical_lookup.get(
+                            row["parent_accession"]
+                        )
+
+                        if parent is None:
+                            errors.append(
+                                f"missing_nested_parent:{acc}"
+                            )
+                        else:
+                            try:
+                                valid_parent = (
+                                    parent["accession"] != acc
+                                    and parent["serovar"] == row["serovar"]
+                                    and parent.get("contig") == row.get("contig")
+                                    and _parse_physical_coordinate(parent["genomic_start"])
+                                        <= _parse_physical_coordinate(row["genomic_start"])
+                                    and _parse_physical_coordinate(parent["genomic_end"])
+                                        >= _parse_physical_coordinate(row["genomic_end"])
+                                )
+                            except (ValueError, TypeError):
+                                valid_parent = False
+
+                            if not valid_parent:
+                                errors.append(
+                                    f"invalid_nested_parent:{acc}"
+                                )
+
+                if mapped_count != 137:
+                    errors.append(
+                        f"physical_mapped_count:{mapped_count}!=137"
+                    )
+
+                if nested_count != 2:
+                    errors.append(
+                        f"nested_CDS_count:{nested_count}!=2"
+                    )
+
+                if reverse_count != 3:
+                    errors.append(
+                        f"relative_reverse_count:{reverse_count}!=3"
+                    )
+
+        selection_path = (
+            root / "reference_assembly_selection.tsv"
+        )
+
+        if selection_path.is_file():
+            selection = _read_tsv(selection_path)
+
+            if len(selection) != 8:
+                errors.append(
+                    "primary_assembly_selection_count_invalid"
+                )
+
     return errors
 
 
@@ -231,10 +491,8 @@ def load_database(path: Path | str | None = None) -> GparatypeDatabase:
         raise ValueError(f"GparatypeDB validation failed: {errs}")
 
     version = (root / "VERSION.txt").read_text(encoding="utf-8").strip()
-    if (root / "VERSION_FREEZE.txt").is_file():
-        freeze_label = (root / "VERSION_FREEZE.txt").read_text(encoding="utf-8").splitlines()[0].strip()
-        if freeze_label:
-            version = freeze_label
+    version = _resolve_database_version(root, version)
+
     checksum_of_manifest = _sha256_file(root / "checksums.sha256")
 
     db = GparatypeDatabase(
@@ -313,12 +571,25 @@ def load_database(path: Path | str | None = None) -> GparatypeDatabase:
 
     db.result_states = _read_tsv(root / "result_state_specification.tsv")
     db.provenance = json.loads((root / "provenance.json").read_text(encoding="utf-8"))
+    if version == "GparatypeDB-2026.2":
+
+        db.physical_architecture = {
+            row["accession"]: row
+            for row in _read_tsv(
+                root / "reference_physical_architecture.tsv"
+            )
+        }
+
+        db.reference_assembly_selection = _read_tsv(
+            root / "reference_assembly_selection.tsv"
+        )
+
     return db
 
 
 def _package_bundled_database_path() -> Path:
     """GparatypeDB directory shipped inside the installed gparatype package."""
-    return Path(__file__).resolve().parent.parent / "data" / "GparatypeDB-2026.1-freeze"
+    return Path(__file__).resolve().parent.parent / "data" / "GparatypeDB-2026.2"
 
 
 def default_database_path() -> Path:
@@ -328,4 +599,4 @@ def default_database_path() -> Path:
     if bundled.is_dir() and (bundled / "checksums.sha256").is_file():
         return bundled
 
-    return project_root() / "data" / "gparatype_db" / "GparatypeDB-2026.1-freeze"
+    return project_root() / "data" / "gparatype_db" / "GparatypeDB-2026.2"
